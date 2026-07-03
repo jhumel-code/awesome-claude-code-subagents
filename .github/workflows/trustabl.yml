@@ -1,0 +1,32 @@
+name: Trustabl
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write   # SARIF -> Security tab + inline PR alerts
+  pull-requests: write      # sticky PR comment
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: trustabl
+        uses: trustabl/trustabl-action@v0.3.0
+        # Findings gate the job by design; keep this test run green so every
+        # surface populates and the outputs below are observable.
+        continue-on-error: true
+        with:
+          vuln-scan: "true"
+          severity-threshold: "none"
+          risk-score-threshold: "0"
+      - name: Echo action outputs
+        run: |
+          echo "readiness-score = ${{ steps.trustabl.outputs.readiness-score }}"
+          echo "risk-score      = ${{ steps.trustabl.outputs.risk-score }}"
+          echo "max-severity    = ${{ steps.trustabl.outputs.max-severity }}"
+          echo "findings-count  = ${{ steps.trustabl.outputs.findings-count }}"
+          echo "exit-code       = ${{ steps.trustabl.outputs.exit-code }}"
+          echo "sarif-uploaded  = ${{ steps.trustabl.outputs.sarif-uploaded }}"
